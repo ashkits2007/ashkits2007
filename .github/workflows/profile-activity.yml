@@ -14,12 +14,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Render contribution calendar
+      - name: Render profile dashboard
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
           from datetime import date, timedelta
           from html.parser import HTMLParser
           from pathlib import Path
+          from collections import Counter
+          from html import escape
+          import json
+          import math
+          import os
           from urllib.request import Request, urlopen
 
           class Calendar(HTMLParser):
@@ -37,26 +44,60 @@ jobs:
               raise SystemExit('GitHub returned an incomplete contribution calendar')
 
           end = max(calendar.days)
-          start = end - timedelta(days=(end.weekday() + 1) % 7 + 18 * 7)
-          palette = ['#20182e', '#49326e', '#794cb1', '#b487ec', '#f0ccff']
-          svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 282" role="img">', '<title>Recent public GitHub activity. Brighter tiles indicate more contributions.</title>', '<defs><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#211532"/><stop offset="1" stop-color="#0b0813"/></linearGradient></defs>', '<rect x="1" y="1" width="758" height="280" rx="20" fill="url(#glass)" stroke="#493864"/>', '<text x="36" y="44" fill="#f0ddff" font-family="monospace" font-size="19">GitHub activity</text>']
-          for offset in range((end - start).days + 1):
-              day = start + timedelta(days=offset)
-              if day not in calendar.days:
-                  continue
-              level = calendar.days[day]
-              x, y = 36 + (offset // 7) * 37, 69 + (offset % 7) * 23
-              svg.append(f'<rect x="{x}" y="{y}" width="30" height="17" rx="4" fill="{palette[level]}" stroke="#dfbbff" stroke-opacity=".22"><title>{day} · activity level {level} of 4</title></rect>')
-          svg.append(f'<text x="36" y="255" fill="#d3bde8" font-family="monospace" font-size="13">{start:%d %b} – {end:%d %b %Y} · brighter tiles mean more activity</text></svg>')
-          Path('activity.svg').write_text('\n'.join(svg) + '\n', encoding='utf-8')
-          readme = Path('README.md')
-          text = readme.read_text(encoding='utf-8')
-          if '](./activity.svg)' not in text:
-              readme.write_text(text.rstrip() + '\n\n![Recent GitHub contribution calendar](./activity.svg)\n', encoding='utf-8')
+          def api(path):
+              headers = {'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'User-Agent': 'ASH.OS profile'}
+              with urlopen(Request('https://api.github.com' + path, headers=headers), timeout=30) as response:
+                  return json.load(response)
+
+          repos = []
+          for page in range(1, 11):
+              batch = api(f'/users/ashkits2007/repos?type=owner&per_page=100&page={page}')
+              repos.extend(repo for repo in batch if not repo['fork'])
+              if len(batch) < 100:
+                  break
+          totals = Counter()
+          for repo in repos:
+              totals.update(api('/repos/' + repo['full_name'] + '/languages'))
+          top = totals.most_common(4)
+          total = sum(totals.values())
+          palette = ['#c09bff', '#efaefa', '#9db7ff', '#8de0de']
+          svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 342" role="img"><title>Languages and public GitHub activity</title><defs><linearGradient id="glass" x2="100%" y2="100%"><stop stop-color="#201430"/><stop offset="1" stop-color="#0c0914"/></linearGradient></defs>']
+          for x, y, width, height in [(1,1,374,242), (385,1,374,242), (1,253,758,88)]:
+              svg.append(f'<rect x="{x}" y="{y}" width="{width}" height="{height}" rx="15" fill="url(#glass)" stroke="#514066"/>')
+
+          def label(x, y, value, size=14, color='#e9d9ff', anchor='start'):
+              svg.append(f'<text x="{x}" y="{y}" font-family="monospace" font-size="{size}" fill="{color}" text-anchor="{anchor}">{escape(str(value))}</text>')
+
+          label(22, 30, 'Language radar', 17)
+          label(405, 30, 'Public repository languages', 17)
+          if len(top) >= 3:
+              def points(scales):
+                  return ' '.join(f'{188 + math.sin(2*math.pi*i/len(top))*r:.1f},{131 - math.cos(2*math.pi*i/len(top))*r:.1f}' for i, r in enumerate(scales))
+              for radius in (15, 30, 45, 60):
+                  svg.append(f'<polygon points="{points([radius]*len(top))}" fill="none" stroke="#58436e"/>')
+              values = [60 * count / top[0][1] for _, count in top]
+              svg.append(f'<polygon points="{points(values)}" fill="#bb83ff" fill-opacity=".36" stroke="#d5acf9" stroke-width="2"/>')
+              for i, (language, _) in enumerate(top):
+                  angle = 2*math.pi*i/len(top)
+                  label(188 + math.sin(angle)*97, 135 - math.cos(angle)*77, language, 12, anchor='middle')
+          else:
+              label(22, 85, 'Radar needs at least 3 languages')
+          for i, (language, count) in enumerate(top):
+              share = count / total
+              y = 65 + i*39
+              label(405, y, language)
+              label(737, y, f'{share:.1%}', anchor='end')
+              svg.append(f'<rect x="405" y="{y+8}" width="332" height="5" rx="2.5" fill="#342541"/><rect x="405" y="{y+8}" width="{332*share:.2f}" height="5" rx="2.5" fill="{palette[i]}"/>')
+          label(405, 226, 'Share of code bytes across public non-forks', 12)
+          active = sum(level > 0 for day, level in calendar.days.items() if 0 <= (end - day).days < 90)
+          for x, title, value in [(128,'Public repositories',len(repos)),(380,'Active days · last 90',active),(632,'Stars received',sum(repo['stargazers_count'] for repo in repos))]:
+              label(x, 286, title, 13, anchor='middle')
+              label(x, 320, value, 25, '#d5aafa', 'middle')
+          Path('activity.svg').write_text('\\n'.join(svg) + '</svg>\\n', encoding='utf-8')
           PY
       - name: Publish updated graph
         run: |
-          git add activity.svg README.md
+          git add activity.svg
           if git diff --staged --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
