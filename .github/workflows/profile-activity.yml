@@ -93,7 +93,7 @@ jobs:
           for x, title, value in [(128,'Public repositories',len(repos)),(380,'Active days · last 90',active),(632,'Stars received',sum(repo['stargazers_count'] for repo in repos))]:
               label(x, 286, title, 13, anchor='middle')
               label(x, 320, value, 25, '#d5aafa', 'middle')
-          Path('activity.svg').write_text('\\n'.join(svg) + '</svg>\\n', encoding='utf-8')
+          Path('activity.svg').write_text('\n'.join(svg) + '</svg>\n', encoding='utf-8')
           PY
       - name: Publish updated graph
         run: |
