@@ -15,3 +15,4 @@ I’m a B.Tech student in Delhi. I build web apps with Python and React, and I h
 
 ![Python, FastAPI, React, Next.js and Supabase](https://skillicons.dev/icons?i=py,fastapi,react,nextjs,supabase&theme=dark)
 
+![Recent GitHub contribution calendar](./activity.svg)
