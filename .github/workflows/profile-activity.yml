@@ -1,0 +1,64 @@
+name: Refresh profile activity
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/profile-activity.yml
+  schedule:
+    - cron: '23 2 * * *'
+permissions:
+  contents: write
+concurrency: profile-activity
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render contribution calendar
+        run: |
+          python3 - <<'PY'
+          from datetime import date, timedelta
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+
+          class Calendar(HTMLParser):
+              days = {}
+              def handle_starttag(self, tag, attrs):
+                  attributes = dict(attrs)
+                  if tag == 'td' and 'data-date' in attributes and 'data-level' in attributes:
+                      self.days[date.fromisoformat(attributes['data-date'])] = int(attributes['data-level'])
+
+          request = Request('https://github.com/users/ashkits2007/contributions', headers={'User-Agent': 'ASH.OS profile calendar'})
+          calendar = Calendar()
+          with urlopen(request, timeout=30) as response:
+              calendar.feed(response.read().decode())
+          if len(calendar.days) < 90:
+              raise SystemExit('GitHub returned an incomplete contribution calendar')
+
+          end = max(calendar.days)
+          start = end - timedelta(days=(end.weekday() + 1) % 7 + 18 * 7)
+          palette = ['#20182e', '#49326e', '#794cb1', '#b487ec', '#f0ccff']
+          svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 282" role="img">', '<title>Recent public GitHub activity. Brighter tiles indicate more contributions.</title>', '<defs><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#211532"/><stop offset="1" stop-color="#0b0813"/></linearGradient></defs>', '<rect x="1" y="1" width="758" height="280" rx="20" fill="url(#glass)" stroke="#493864"/>', '<text x="36" y="44" fill="#f0ddff" font-family="monospace" font-size="19">GitHub activity</text>']
+          for offset in range((end - start).days + 1):
+              day = start + timedelta(days=offset)
+              if day not in calendar.days:
+                  continue
+              level = calendar.days[day]
+              x, y = 36 + (offset // 7) * 37, 69 + (offset % 7) * 23
+              svg.append(f'<rect x="{x}" y="{y}" width="30" height="17" rx="4" fill="{palette[level]}" stroke="#dfbbff" stroke-opacity=".22"><title>{day} · activity level {level} of 4</title></rect>')
+          svg.append(f'<text x="36" y="255" fill="#d3bde8" font-family="monospace" font-size="13">{start:%d %b} – {end:%d %b %Y} · brighter tiles mean more activity</text></svg>')
+          Path('activity.svg').write_text('\n'.join(svg) + '\n', encoding='utf-8')
+          readme = Path('README.md')
+          text = readme.read_text(encoding='utf-8')
+          if '](./activity.svg)' not in text:
+              readme.write_text(text.rstrip() + '\n\n![Recent GitHub contribution calendar](./activity.svg)\n', encoding='utf-8')
+          PY
+      - name: Publish updated graph
+        run: |
+          git add activity.svg README.md
+          if git diff --staged --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh profile contribution graph'
+          git push
