@@ -1,9 +1,15 @@
 <img width="2172" height="724" alt="Ashita Mishra full stack dev banner" src="https://github.com/user-attachments/assets/50ae6716-8fc5-4090-bbf6-be3e3450f825" />
 
 
-## Hey, I’m Ash 👋
+## About me
 
-I’m a B.Tech student in Delhi. I build web apps with Python and React, and I have a soft spot for pixel art, glassy interfaces, and tiny desktop companions.
+<img align="right" src="./lumi.webp" width="168" alt="LUMI, a lavender glass mushroom with violet flowers" />
+
+I’m Ashita, a B.Tech student and full-stack developer in Delhi. I build web apps with Python and React, and I’m drawn to interfaces that feel playful and personal.
+
+ASH.OS is where I experiment with glass anatomy, tiny flowers, and LUMI, my desktop companion. On BriefReady, I work on the tools teams use to turn client replies into clear project decisions.
+
+<br clear="all" />
 
 ### On my workbench
 
@@ -16,3 +22,5 @@ I’m a B.Tech student in Delhi. I build web apps with Python and React, and I h
 ![Python, FastAPI, React, Next.js and Supabase](https://skillicons.dev/icons?i=py,fastapi,react,nextjs,supabase&theme=dark)
 
 ![Recent GitHub contribution calendar](./activity.svg)
+
+![Crystal hands reaching toward a lavender glass heart](./glass-heart.webp)
