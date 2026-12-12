@@ -21,6 +21,6 @@ ASH.OS is where I experiment with glass anatomy, tiny flowers, and LUMI, my desk
 
 ![Python, FastAPI, React, Next.js and Supabase](https://skillicons.dev/icons?i=py,fastapi,react,nextjs,supabase&theme=dark)
 
-![Language radar, code language breakdown, and public GitHub stats](./activity.svg?v=2)
+![Language radar, code language breakdown, and public GitHub stats](./activity.png)
 
 ![Crystal hands reaching toward a lavender glass heart](./glass-heart.webp)
