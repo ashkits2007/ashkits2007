@@ -95,9 +95,14 @@ jobs:
               label(x, 320, value, 25, '#d5aafa', 'middle')
           Path('activity.svg').write_text('\n'.join(svg) + '</svg>\n', encoding='utf-8')
           PY
+      - name: Convert dashboard to PNG
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq librsvg2-bin
+          rsvg-convert --width 1520 activity.svg --output activity.png
       - name: Publish updated graph
         run: |
-          git add activity.svg
+          git add activity.svg activity.png
           if git diff --staged --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
