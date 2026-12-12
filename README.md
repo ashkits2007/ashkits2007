@@ -1,4 +1,5 @@
-<img width="2172" height="724" alt="Ashita Mishra’s luminous glass brain" src="https://github.com/user-attachments/assets/0c26abb0-d37a-4197-8b2f-353a1acce907" />
+<img width="2172" height="724" alt="Ashita Mishra full stack dev banner" src="https://github.com/user-attachments/assets/50ae6716-8fc5-4090-bbf6-be3e3450f825" />
+
 
 ## Hey, I’m Ash 👋
 
