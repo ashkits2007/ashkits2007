@@ -1,6 +1,5 @@
 
 
-https://github.com/user-attachments/assets/0d6c5343-2497-4178-b9c0-0d0cb30f225e
 
 <img width="2172" height="724" alt="Ashita Mishra full stack dev banner" src="https://github.com/user-attachments/assets/50ae6716-8fc5-4090-bbf6-be3e3450f825" />
 
@@ -35,7 +34,6 @@ ASH.OS is where I experiment with glass anatomy, tiny flowers, and LUMI, my desk
 
 
 
-https://github.com/user-attachments/assets/8dda6318-6a4b-446c-a988-3a50e69e3f6e
 
 
 
